@@ -561,20 +561,24 @@
             }
         }
 
+        function updateAudioVolumes() {
+            const volume = isMuted ? 0 : currentVolume;
+            const finishEventActive = midBossActive && currentMidBoss?.id === finishBoss.id;
+            if (bgm) bgm.volume = volume * (finishEventActive ? 0.3 : 1);
+            if (finishBossAudio) finishBossAudio.volume = volume;
+        }
+
         function toggleMute() {
             isMuted = !isMuted;
-            const muteBtn = document.getElementById('muteBtn');
-            if (isMuted) { muteBtn.textContent = '🔇'; if (bgm) bgm.volume = 0; }
-            else { updateMuteIcon(currentVolume); if (bgm) bgm.volume = currentVolume; }
-            if (finishBossAudio) finishBossAudio.volume = isMuted ? 0 : currentVolume;
+            updateMuteIcon(isMuted ? 0 : currentVolume);
+            updateAudioVolumes();
         }
 
         function changeVolume(val) {
             currentVolume = val / 100;
-            if (bgm) bgm.volume = isMuted ? 0 : currentVolume;
-            if (!isMuted) updateMuteIcon(currentVolume);
-            if (isMuted && currentVolume > 0) { isMuted = false; if (bgm) bgm.volume = currentVolume; updateMuteIcon(currentVolume); }
-            if (finishBossAudio) finishBossAudio.volume = isMuted ? 0 : currentVolume;
+            if (currentVolume > 0) isMuted = false;
+            updateMuteIcon(isMuted ? 0 : currentVolume);
+            updateAudioVolumes();
         }
 
         function updateMuteIcon(vol) {
@@ -1555,13 +1559,12 @@
 
             currentMidBoss = bossOverride || midBosses[Math.floor(Math.random() * midBosses.length)];
             finishBossTarget = targetRunner;
-            if (currentMidBoss.id === finishBoss.id && finishBossAudio) {
-                finishBossAudio.currentTime = 0;
-                finishBossAudio.volume = isMuted ? 0 : currentVolume;
-                finishBossAudio.play().catch(error => console.warn('Finish event audio play failed:', error));
-            }
-
             if (currentMidBoss.id === finishBoss.id) {
+                updateAudioVolumes();
+                if (finishBossAudio) {
+                    finishBossAudio.currentTime = 0;
+                    finishBossAudio.play().catch(error => console.warn('Finish event audio play failed:', error));
+                }
                 executeCheondanEffect();
                 return;
             }
@@ -2040,6 +2043,7 @@
             finishBossFlight = null;
             finishBossTarget = null;
             if (finishBossAudio) finishBossAudio.pause();
+            if (currentMidBoss?.id === finishBoss.id) updateAudioVolumes();
         }
 
         function updateShieldsAndElectrocution(delta) {
