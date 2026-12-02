@@ -909,7 +909,7 @@
             midBossTriggered = false; midBossActive = false; currentMidBoss = null; midBossMesh = null;
             finishBossChecked = false; finishBossTarget = null; finishBossFlight = null;
             if (finishBossAudio) finishBossAudio.pause();
-            finishBossAudio = new Audio('CD.mp3');
+            finishBossAudio = new Audio('grk.mp3');
             finishBossAudio.preload = 'auto';
             finishBossAudio.volume = isMuted ? 0 : currentVolume;
             finishBossAudio.load();
@@ -1419,6 +1419,13 @@
             if (Math.random() < 1) triggerMidBossEvent(finishBoss, leader);
         }
 
+        function getFinishAddress(name) {
+            const normalizedName = name.trim().normalize('NFC');
+            const lastCode = normalizedName.charCodeAt(normalizedName.length - 1);
+            const hasBatchim = lastCode >= 0xAC00 && lastCode <= 0xD7A3 && (lastCode - 0xAC00) % 28 !== 0;
+            return normalizedName + (hasBatchim ? '아' : '야');
+        }
+
         function executeCheondanEffect() {
             const runner = finishBossTarget;
             const others = runners.filter(other => other !== runner);
@@ -1446,7 +1453,7 @@
             };
             document.getElementById('cheondanCinematic').classList.remove('hidden');
             const alert = document.getElementById('midbossAlert');
-            alert.querySelector('div').textContent = `천단: ${runner.member.name}, 꺼져 그냥`;
+            alert.querySelector('div').textContent = `${getFinishAddress(runner.member.name)}, 그렇게 됐다...`;
             alert.classList.remove('hidden');
         }
 
@@ -1510,8 +1517,7 @@
                 camera.position.set(runner.laneX + 15 + shake, 8, runner.position + 22);
                 camera.lookAtVector.set(runner.laneX, 1.7, runner.position);
                 fov = 56 + (flight.originalFov - 56) * smooth(progress);
-                document.getElementById('midbossAlert').querySelector('div').textContent =
-                    `${runner.member.name}  1위 → ${runners.length}위`;
+
             }
             runner.nameMesh.position.z = runner.position - 8;
             if (Math.abs(camera.fov - fov) > 0.001) {
@@ -1552,7 +1558,12 @@
             if (currentMidBoss.id === finishBoss.id && finishBossAudio) {
                 finishBossAudio.currentTime = 0;
                 finishBossAudio.volume = isMuted ? 0 : currentVolume;
-                finishBossAudio.play().catch(error => console.warn('Cheondan audio play failed:', error));
+                finishBossAudio.play().catch(error => console.warn('Finish event audio play failed:', error));
+            }
+
+            if (currentMidBoss.id === finishBoss.id) {
+                executeCheondanEffect();
+                return;
             }
 
             midBossMesh = createMidBossMesh(currentMidBoss);
