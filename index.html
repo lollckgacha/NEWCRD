@@ -1459,6 +1459,11 @@
             const alert = document.getElementById('midbossAlert');
             alert.querySelector('div').textContent = `${getFinishAddress(runner.member.name)}, 그렇게 됐다...`;
             alert.classList.remove('hidden');
+
+            if (finishBossAudio) {
+                finishBossAudio.currentTime = 0;
+                finishBossAudio.play().catch(error => console.warn('Finish event audio play failed:', error));
+            }
         }
 
         function updateFinishBossFlight(delta) {
@@ -1559,15 +1564,6 @@
 
             currentMidBoss = bossOverride || midBosses[Math.floor(Math.random() * midBosses.length)];
             finishBossTarget = targetRunner;
-            if (currentMidBoss.id === finishBoss.id) {
-                updateAudioVolumes();
-                if (finishBossAudio) {
-                    finishBossAudio.currentTime = 0;
-                    finishBossAudio.play().catch(error => console.warn('Finish event audio play failed:', error));
-                }
-                executeCheondanEffect();
-                return;
-            }
 
             midBossMesh = createMidBossMesh(currentMidBoss);
             midBossMesh.position.set(0, 15, trackLength - 20);
@@ -1585,7 +1581,8 @@
             characterText.style.color = currentMidBoss.color;
             characterDisplay.classList.add('active');
 
-            if (bgm) bgm.volume = bgm.volume * 0.3;
+            if (currentMidBoss.id === finishBoss.id) updateAudioVolumes();
+            else if (bgm) bgm.volume *= 0.3;
 
             gameScheduler.setTimer(() => {
                 activateMidBossEffect();
@@ -1601,7 +1598,7 @@
                 midBossMesh = null;
             }
 
-            if (bgm) bgm.volume = isMuted ? 0 : currentVolume;
+            if (currentMidBoss.id !== finishBoss.id && bgm) bgm.volume = isMuted ? 0 : currentVolume;
 
             switch(currentMidBoss.id) {
                 case 'cheondan':
